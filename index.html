@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>にゃんこ大戦争 日本編・未来編 経験値効率計算ツール</title>
+    <style>
+        :root {
+            --primary-color: #ff6b81;
+            --primary-dark: #ff4757;
+            --secondary-color: #2ed573;
+            --bg-color: #f7f9fc;
+            --card-bg: #ffffff;
+            --text-color: #2f3542;
+            --border-color: #dfe4ea;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { color: var(--primary-dark); margin-bottom: 10px; }
+        header p { color: #747d8c; font-size: 0.95rem; }
+        .card { background: var(--card-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); padding: 24px; margin-bottom: 24px; }
+        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; align-items: center; }
+        .control-group { display: flex; flex-direction: column; gap: 8px; }
+        label { font-weight: bold; font-size: 0.9rem; color: #57606f; }
+        select, button { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 1rem; background: #fff; outline: none; transition: all 0.2s; }
+        select:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(255,107,129,0.15); }
+        .toggle-btn { background-color: #f1f2f6; color: #57606f; cursor: pointer; font-weight: bold; border: 1px solid var(--border-color); }
+        .toggle-btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-dark); }
+        .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 768px) { .results-grid { grid-template-columns: 1fr; } }
+        .section-box { background: #fff; border-radius: 10px; border: 1px solid var(--border-color); padding: 20px; }
+        .section-box h3 { margin-top: 0; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; color: var(--primary-dark); display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; }
+        .highlight-badge { background: var(--secondary-color); color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+        th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid #f1f2f6; }
+        th:nth-child(1), td:nth-child(1) { text-align: left; }
+        tr:hover { background-color: #f8f9fa; }
+        .winner-row { background-color: #e8f8f5 !important; font-weight: bold; }
+        .note { font-size: 0.8rem; color: #a4b0be; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>にゃんこ大戦争 経験値効率チェッカー</h1>
+        <p>日本編・未来編の各ステージが、選択した経験値ステージと比較して「統率力あたりの獲得経験値効率」が良いのは何回クリアまでかを計算します。</p>
+    </header>
+
+    <div class="card">
+        <div class="controls">
+            <div class="control-group">
+                <label for="compareStageSelect">比較対象の経験値ステージ</label>
+                <select id="compareStageSelect"></select>
+            </div>
+            <div class="control-group">
+                <label>統率力1/2倍キャンペーン</label>
+                <button type="button" id="halfStaminaBtn" class="toggle-btn">統率力 1/2 キャンペーン OFF</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="results-grid">
+        <div class="section-box">
+            <h3>日本編 <span id="nihonMaxBadge" class="highlight-badge">最高: -回</span></h3>
+            <div style="max-height: 450px; overflow-y: auto;">
+                <table id="nihonTable">
+                    <thead><tr><th>ステージ</th><th>消費</th><th>1回効率</th><th>効率勝率は何回まで？</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="note">※ 1回目最大、2回目は13/14倍、3回目は12/14倍…14回目以降は1/14倍で一定。</div>
+        </div>
+
+        <div class="section-box">
+            <h3>未来編 <span id="miraiMaxBadge" class="highlight-badge">最高: -回</span></h3>
+            <div style="max-height: 450px; overflow-y: auto;">
+                <table id="miraiTable">
+                    <thead><tr><th>ステージ</th><th>消費</th><th>1回効率</th><th>効率勝率は何回まで？</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="note">※ 比較対象ステージの統率力あたり獲得XP（合計経験値 ÷ 消費統率力）を基準に判定。</div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+const compareStages = [
+    { name: "土日: 経験は蜜の味 初級 (統率50)", stamina: 50, xp: 39000 },
+    { name: "土日: 経験は蜜の味 中級 (統率100)", stamina: 100, xp: 66500 },
+    { name: "土日: 経験は蜜の味 上級 (統率150)", stamina: 150, xp: 84000 },
+    { name: "土日: 経験は蜜の味 超上級 (統率200)", stamina: 200, xp: 102500 },
+    { name: "土日: 経験は蜜の味 激ムズ (統率250)", stamina: 250, xp: 127500 },
+    { name: "土日: 経験は蜜の味 超激ムズ (統率300)", stamina: 300, xp: 155000 },
+    { name: "超ゲリラ経験値にゃ！ 経験は極上の味 超激ムズ (統率500)", stamina: 500, xp: 745000 },
+    { name: "極ゲリラ経験値にゃ！ 経験は超極上の味 極ムズ (統率500)", stamina: 500, xp: 965000 },
+    { name: "超極ゲリラ経験値にゃ！ 経験は至高の味 超極ムズ (統率500)", stamina: 500, xp: 1167000 },
+    { name: "超極悪ゲリラ経験値にゃ！ 経験は小悪魔の誘惑 (統率500)", stamina: 500, xp: 1383000 },
+    { name: "超極悪ゲリラ経験値にゃ！ 経験は魔性の誘惑 (統率500)", stamina: 500, xp: 1739000 },
+    { name: "超極悪ゲリラ経験値にゃ！ 経験は魔王の誘惑 (統率500)", stamina: 500, xp: 2395000 }
+];
+
+const nihonStages = [
+    {name: "001長崎県", stamina: 5, baseXp: 2000}, {name: "002佐賀県", stamina: 5, baseXp: 2600},
+    {name: "003鹿児島県", stamina: 8, baseXp: 3200}, {name: "004熊本県", stamina: 8, baseXp: 3800},
+    {name: "005宮崎県", stamina: 10, baseXp: 4400}, {name: "006大分県", stamina: 10, baseXp: 5000},
+    {name: "007福岡県", stamina: 16, baseXp: 5600}, {name: "008高知県", stamina: 12, baseXp: 6200},
+    {name: "009愛媛県", stamina: 12, baseXp: 6800}, {name: "010徳島県", stamina: 14, baseXp: 7400},
+    {name: "011香川県", stamina: 18, baseXp: 8000}, {name: "012山口県", stamina: 20, baseXp: 8600},
+    {name: "013広島県", stamina: 18, baseXp: 9200}, {name: "014島根県", stamina: 20, baseXp: 9800},
+    {name: "015岡山県", stamina: 24, baseXp: 10400}, {name: "016鳥取県", stamina: 26, baseXp: 11000},
+    {name: "017兵庫県", stamina: 20, baseXp: 11600}, {name: "018和歌山県", stamina: 24, baseXp: 12200},
+    {name: "019大阪府", stamina: 28, baseXp: 12800}, {name: "020京都府", stamina: 30, baseXp: 13400},
+    {name: "021奈良県", stamina: 24, baseXp: 14000}, {name: "022三重県", stamina: 28, baseXp: 14600},
+    {name: "023滋賀県", stamina: 32, baseXp: 15200}, {name: "024福井県", stamina: 40, baseXp: 15800},
+    {name: "025石川県", stamina: 25, baseXp: 16400}, {name: "026愛知県", stamina: 30, baseXp: 17000},
+    {name: "027岐阜県", stamina: 32, baseXp: 17600}, {name: "028富山県", stamina: 36, baseXp: 18200},
+    {name: "029静岡県", stamina: 40, baseXp: 18800}, {name: "030山梨県", stamina: 24, baseXp: 19400},
+    {name: "031長野県", stamina: 26, baseXp: 20000}, {name: "032新潟県", stamina: 30, baseXp: 20600},
+    {name: "033神奈川県", stamina: 35, baseXp: 21200}, {name: "034千葉県", stamina: 28, baseXp: 21800},
+    {name: "035東京都", stamina: 30, baseXp: 22400}, {name: "036埼玉県", stamina: 40, baseXp: 23000},
+    {name: "037群馬県", stamina: 30, baseXp: 23600}, {name: "038栃木県", stamina: 35, baseXp: 24200},
+    {name: "039茨城県", stamina: 40, baseXp: 24800}, {name: "040福島県", stamina: 30, baseXp: 25400},
+    {name: "041宮城県", stamina: 32, baseXp: 26000}, {name: "042山形県", stamina: 35, baseXp: 26600},
+    {name: "043岩手県", stamina: 30, baseXp: 27200}, {name: "044秋田県", stamina: 32, baseXp: 27800},
+    {name: "045青森県", stamina: 40, baseXp: 28400}, {name: "046北海道", stamina: 50, baseXp: 29000},
+    {name: "047沖縄県", stamina: 50, baseXp: 29600}, {name: "048西表島", stamina: 50, baseXp: 30200}
+];
+
+const miraiStages = [
+    {name: "001日本", stamina: 30, baseXp: 2000}, {name: "002韓国", stamina: 30, baseXp: 2600},
+    {name: "003中国", stamina: 32, baseXp: 3200}, {name: "004モンゴル", stamina: 32, baseXp: 3800},
+    {name: "005ロシア", stamina: 34, baseXp: 4400}, {name: "006ノルウェー", stamina: 34, baseXp: 5000},
+    {name: "007イギリス", stamina: 35, baseXp: 5600}, {name: "008デンマーク", stamina: 32, baseXp: 6200},
+    {name: "009ドイツ", stamina: 34, baseXp: 6800}, {name: "010フランス", stamina: 35, baseXp: 7400},
+    {name: "011スペイン", stamina: 40, baseXp: 8000}, {name: "012モナコ", stamina: 38, baseXp: 8600},
+    {name: "013イタリア", stamina: 40, baseXp: 9200}, {name: "014ギリシャ", stamina: 42, baseXp: 9800},
+    {name: "015トルコ", stamina: 45, baseXp: 10400}, {name: "016ドバイ", stamina: 50, baseXp: 11000},
+    {name: "017インド", stamina: 48, baseXp: 11600}, {name: "018ネパール", stamina: 46, baseXp: 12200},
+    {name: "019タイ", stamina: 50, baseXp: 12800}, {name: "020カンボジア", stamina: 48, baseXp: 13400},
+    {name: "021フィリピン", stamina: 46, baseXp: 14000}, {name: "022シンガポール", stamina: 50, baseXp: 14600},
+    {name: "023オーストラリア", stamina: 52, baseXp: 15200}, {name: "024深淵の大渦", stamina: 70, baseXp: 15800},
+    {name: "025マダガスカル", stamina: 48, baseXp: 16400}, {name: "026ケニア", stamina: 52, baseXp: 17000},
+    {name: "027サウジアラビア", stamina: 53, baseXp: 17600}, {name: "028エジプト", stamina: 55, baseXp: 18200},
+    {name: "029サハラ", stamina: 60, baseXp: 18800}, {name: "030ガーナ", stamina: 50, baseXp: 19400},
+    {name: "031南アフリカ", stamina: 50, baseXp: 20000}, {name: "032アルゼンチン", stamina: 52, baseXp: 20600},
+    {name: "033イースター島", stamina: 60, baseXp: 21200}, {name: "034マチュピチュ", stamina: 50, baseXp: 21800},
+    {name: "035コロンビア", stamina: 52, baseXp: 22400}, {name: "036ジャマイカ", stamina: 54, baseXp: 23000},
+    {name: "037メキシコ", stamina: 56, baseXp: 23600}, {name: "038ハリウッド", stamina: 56, baseXp: 24200},
+    {name: "039ラスベガス", stamina: 58, baseXp: 24800}, {name: "040アラスカ", stamina: 57, baseXp: 25400},
+    {name: "041カナダ", stamina: 60, baseXp: 26000}, {name: "042グリーンランド", stamina: 60, baseXp: 26600},
+    {name: "043ニューヨーク", stamina: 65, baseXp: 27200}, {name: "044NASA", stamina: 60, baseXp: 27800},
+    {name: "045バミューダ", stamina: 62, baseXp: 28400}, {name: "046ブラジル", stamina: 60, baseXp: 29000},
+    {name: "047浮遊大陸", stamina: 75, baseXp: 29600}, {name: "048月", stamina: 80, baseXp: 30200}
+];
+let isHalfStamina = false;
+
+function getMultiplier(count) {
+    if (count <= 1) return 1.0;
+    if (count >= 14) return 1 / 14;
+    return (15 - count) / 14;
+}
+
+function calculateWinningCount(stage, targetEfficiency, half) {
+    const effectiveStamina = half ? Math.max(1, Math.floor(stage.stamina / 2)) : stage.stamina;
+    const xp14 = stage.baseXp * (1 / 14);
+    const eff14 = xp14 / effectiveStamina;
+    if (eff14 < targetEfficiency) {
+        for (let c = 1; c <= 13; c++) {
+            const xp = stage.baseXp * getMultiplier(c);
+            const eff = xp / effectiveStamina;
+            if (eff < targetEfficiency) return c - 1;
+        }
+        return 0;
+    } else {
+        for (let c = 1; c <= 14; c++) {
+            const xp = stage.baseXp * getMultiplier(c);
+            const eff = xp / effectiveStamina;
+            if (eff < targetEfficiency) return c - 1;
+        }
+        return "14回以上";
+    }
+}
+
+function init() {
+    const selectEl = document.getElementById('compareStageSelect');
+    compareStages.forEach((st, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${st.name} （効率: ${(st.xp / st.stamina).toFixed(2)} XP/統率）`;
+        if (st.stamina === 50 && st.xp === 39000) opt.selected = true;
+        selectEl.appendChild(opt);
+    });
+
+    selectEl.addEventListener('change', updateResults);
+    document.getElementById('halfStaminaBtn').addEventListener('click', function() {
+        isHalfStamina = !isHalfStamina;
+        this.classList.toggle('active', isHalfStamina);
+        this.textContent = isHalfStamina ? "統率力 1/2 キャンペーン ON" : "統率力 1/2 キャンペーン OFF";
+        updateResults();
+    });
+
+    updateResults();
+}
+
+function updateResults() {
+    const selectEl = document.getElementById('compareStageSelect');
+    const selectedCompare = compareStages[selectEl.value];
+    const targetEfficiency = selectedCompare.xp / selectedCompare.stamina;
+
+    renderTable('nihonTable', nihonStages, targetEfficiency, isHalfStamina, 'nihonMaxBadge');
+    renderTable('miraiTable', miraiStages, targetEfficiency, isHalfStamina, 'miraiMaxBadge');
+}
+
+function renderTable(tableId, stages, targetEfficiency, half, badgeId) {
+    const tbody = document.querySelector(`#${tableId} tbody`);
+    tbody.innerHTML = '';
+    let maxWinningCountNum = -1;
+    let maxWinningStageName = "";
+
+    stages.forEach(stage => {
+        const effectiveStamina = half ? Math.max(1, Math.floor(stage.stamina / 2)) : stage.stamina;
+        const firstXp = stage.baseXp;
+        const firstEfficiency = firstXp / effectiveStamina;
+        const winningCount = calculateWinningCount(stage, targetEfficiency, half);
+
+        let numericCountForMax = winningCount === "14回以上" ? 999 : parseInt(winningCount);
+        if (numericCountForMax > maxWinningCountNum) {
+            maxWinningCountNum = numericCountForMax;
+            maxWinningStageName = stage.name;
+        }
+
+        const tr = document.createElement('tr');
+        if (numericCountForMax > 0) tr.classList.add('winner-row');
+
+        tr.innerHTML = `
+            <td>${stage.name}</td>
+            <td>${effectiveStamina}</td>
+            <td>${firstEfficiency.toFixed(1)}</td>
+            <td><strong>${winningCount === 0 ? "勝てない" : winningCount + (typeof winningCount === 'number' ? "回まで" : "")}</strong></td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    const badgeEl = document.getElementById(badgeId);
+    if (maxWinningCountNum === 0) badgeEl.textContent = "効率勝者なし";
+    else if (maxWinningCountNum === 999) badgeEl.textContent = `最大: 14回以上 (${maxWinningStageName})`;
+    else badgeEl.textContent = `最大: ${maxWinningCountNum}回 (${maxWinningStageName})`;
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
