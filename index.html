@@ -19,32 +19,56 @@
             background-color: var(--bg-color);
             color: var(--text-color);
             margin: 0;
-            padding: 20px;
-            line-height: 1.6;
+            padding: 12px;
+            line-height: 1.5;
+            font-size: 14px;
         }
         .container { max-width: 1000px; margin: 0 auto; }
-        header { text-align: center; margin-bottom: 30px; }
-        header h1 { color: var(--primary-dark); margin-bottom: 10px; }
-        header p { color: #747d8c; font-size: 0.95rem; }
-        .card { background: var(--card-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); padding: 24px; margin-bottom: 24px; }
-        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; align-items: center; }
-        .control-group { display: flex; flex-direction: column; gap: 8px; }
-        label { font-weight: bold; font-size: 0.9rem; color: #57606f; }
-        select, button { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 1rem; background: #fff; outline: none; transition: all 0.2s; }
+        header { text-align: center; margin-bottom: 20px; }
+        header h1 { color: var(--primary-dark); margin-bottom: 8px; font-size: 1.4rem; }
+        header p { color: #747d8c; font-size: 0.85rem; padding: 0 4px; }
+        .card { background: var(--card-bg); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); padding: 16px; margin-bottom: 16px; }
+        .controls { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: center; }
+        @media (min-width: 600px) {
+            .controls { grid-template-columns: 1fr auto; }
+            body { padding: 20px; font-size: 16px; }
+            header h1 { font-size: 1.8rem; }
+            header p { font-size: 0.95rem; }
+            .card { padding: 24px; margin-bottom: 24px; }
+        }
+        .control-group { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+        label { font-weight: bold; font-size: 0.85rem; color: #57606f; }
+        select, button { 
+            padding: 10px 12px; 
+            border-radius: 8px; 
+            border: 1px solid var(--border-color); 
+            font-size: 0.9rem; 
+            background: #fff; 
+            outline: none; 
+            transition: all 0.2s;
+            width: 100%;
+            box-sizing: border-box;
+            text-overflow: ellipsis;
+        }
         select:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(255,107,129,0.15); }
-        .toggle-btn { background-color: #f1f2f6; color: #57606f; cursor: pointer; font-weight: bold; border: 1px solid var(--border-color); }
+        .toggle-btn { background-color: #f1f2f6; color: #57606f; cursor: pointer; font-weight: bold; border: 1px solid var(--border-color); width: 100%; text-align: center; }
         .toggle-btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-dark); }
-        .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-        @media (max-width: 768px) { .results-grid { grid-template-columns: 1fr; } }
-        .section-box { background: #fff; border-radius: 10px; border: 1px solid var(--border-color); padding: 20px; }
-        .section-box h3 { margin-top: 0; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; color: var(--primary-dark); display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; }
-        .highlight-badge { background: var(--secondary-color); color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
-        th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid #f1f2f6; }
+        .results-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        @media (min-width: 768px) { 
+            .results-grid { grid-template-columns: 1fr 1fr; gap: 24px; } 
+        }
+        .section-box { background: #fff; border-radius: 10px; border: 1px solid var(--border-color); padding: 14px; }
+        @media (min-width: 600px) {
+            .section-box { padding: 20px; }
+        }
+        .section-box h3 { margin-top: 0; margin-bottom: 12px; border-bottom: 2px solid var(--border-color); padding-bottom: 8px; color: var(--primary-dark); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: 1rem; gap: 6px; }
+        .highlight-badge { background: var(--secondary-color); color: white; padding: 3px 8px; border-radius: 20px; font-size: 0.75rem; white-space: nowrap; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 5px; }
+        th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #f1f2f6; word-break: break-all; }
         th:nth-child(1), td:nth-child(1) { text-align: left; }
         tr:hover { background-color: #f8f9fa; }
         .winner-row { background-color: #e8f8f5 !important; font-weight: bold; }
-        .note { font-size: 0.8rem; color: #a4b0be; margin-top: 10px; }
+        .note { font-size: 0.75rem; color: #a4b0be; margin-top: 8px; line-height: 1.4; }
     </style>
 </head>
 <body>
@@ -194,7 +218,9 @@ function init() {
     compareStages.forEach((st, idx) => {
         const opt = document.createElement('option');
         opt.value = idx;
-        opt.textContent = `${st.name} （効率: ${(st.xp / st.stamina).toFixed(2)} XP/統率）`;
+        // スマホ表示でも見やすいようにテキストを整理
+        const shortName = st.name.replace(/土日: 経験は蜜の味 /g, "").replace(/超ゲリラ経験値にゃ！ 経験は極上の味 /g, "超ゲリラ: ").replace(/極ゲリラ経験値にゃ！ 経験は超極上の味 /g, "極ゲリラ: ").replace(/超極ゲリラ経験値にゃ！ 経験は至高の味 /g, "超極ゲリラ: ").replace(/超極悪ゲリラ経験値にゃ！ 経験は/g, "超極悪: ");
+        opt.textContent = `${shortName} (${(st.xp / st.stamina).toFixed(1)}XP/統率)`;
         if (st.stamina === 50 && st.xp === 39000) opt.selected = true;
         selectEl.appendChild(opt);
     });
@@ -259,3 +285,4 @@ window.addEventListener('DOMContentLoaded', init);
 </script>
 </body>
 </html>
+
